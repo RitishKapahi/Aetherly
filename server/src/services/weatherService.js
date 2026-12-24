@@ -42,17 +42,24 @@ function asNumber(value) {
   return Number.isFinite(value) ? value : null;
 }
 
+const timezoneFormatters = new Map();
+
 function offsetAtInstant(timestamp, timezone) {
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  });
+  let formatter = timezoneFormatters.get(timezone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    });
+    if (timezoneFormatters.size >= 200) timezoneFormatters.clear();
+    timezoneFormatters.set(timezone, formatter);
+  }
   const parts = Object.fromEntries(formatter.formatToParts(new Date(timestamp)).map(({ type, value }) => [type, value]));
   const representedAsUtc = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second));
   return Math.round((representedAsUtc - Math.floor(timestamp / 1000) * 1000) / 1000);
@@ -101,8 +108,7 @@ export function normalizeWeather(payload, location) {
   const currentTime = withOffset(now.time, utcOffset, timezone);
   const [description, condition] = describeWeather(now.weather_code);
   const startIndex = Math.max(0, hourlyTimes.findIndex((time) => new Date(time).getTime() >= new Date(currentTime).getTime()));
-  const hourly = hourlyTimes.slice(startIndex, startIndex + 24).map((time, offset) => {
-    const index = startIndex + offset;
+  const forecastHours = hourlyTimes.map((time, index) => {
     const [label, codeCondition] = describeWeather(valueAt(payload.hourly.weather_code, index));
     return {
       time,
@@ -113,8 +119,9 @@ export function normalizeWeather(payload, location) {
       condition: codeCondition,
     };
   });
+  const hourly = forecastHours.slice(startIndex, startIndex + 24);
   const dailyTimes = payload.daily.time ?? [];
-  const daily = dailyTimes.slice(0, 5).map((date, index) => {
+  const daily = dailyTimes.slice(0, 15).map((date, index) => {
     const [label, codeCondition] = describeWeather(valueAt(payload.daily.weather_code, index));
     return {
       date,
@@ -127,6 +134,7 @@ export function normalizeWeather(payload, location) {
       condition: codeCondition,
       sunrise: withOffset(payload.daily.sunrise?.[index], utcOffset, timezone) ?? null,
       sunset: withOffset(payload.daily.sunset?.[index], utcOffset, timezone) ?? null,
+      hours: forecastHours.filter((hour) => hour.time.slice(0, 10) === date),
     };
   });
   const name = String(location.name ?? "").trim();
@@ -177,7 +185,7 @@ export async function fetchWeather(location, { signal } = {}) {
     hourly: "temperature_2m,precipitation_probability,weather_code",
     daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max",
     timezone: location.timezone || "auto",
-    forecast_days: 5,
+    forecast_days: 15,
   };
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
   if (process.env.OPEN_METEO_API_KEY) url.searchParams.set("apikey", process.env.OPEN_METEO_API_KEY);

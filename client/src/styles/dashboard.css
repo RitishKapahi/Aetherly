@@ -79,17 +79,29 @@
 .chart-tooltip span { color: var(--muted); font-size: 9px; }
 .chart-tooltip strong { color: var(--text-strong); font-size: 15px; font-weight: 660; }
 .daily-panel { display: flex; min-height: 288px; flex-direction: column; }
-.daily-list { display: grid; margin-top: 10px; }
-.daily-row { display: grid; min-height: 39px; grid-template-columns: minmax(80px, 1fr) 29px auto 43px; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
-.daily-row:last-child { border-bottom: 0; }
+.daily-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.daily-row { display: grid; min-height: 77px; grid-template-columns: 1fr auto; align-items: center; gap: 5px 8px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-soft); color: inherit; cursor: pointer; text-align: left; }
+.daily-row:hover, .daily-row.is-selected { background: var(--accent-wash); }
+.daily-row.is-selected { box-shadow: inset 3px 0 var(--accent); }
+.daily-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.forecast-hint { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
+.selected-hours h3 { margin: 0 0 12px; color: var(--text-strong); font-size: 16px; }
+.selected-hours-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
+.selected-hour { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-soft); }
+.selected-hour strong, .selected-hour b { color: var(--text-strong); font-size: 12px; }
+.selected-hour svg { color: var(--accent); }
+.selected-hour span, .selected-hour small { color: var(--muted); font-size: 10px; }
+.selected-hour small { grid-column: 1 / -1; }
+.daily-row .daily-weather-icon { justify-self: end; }
 .daily-day { display: grid; gap: 2px; }
 .daily-day strong { color: var(--text); font-size: 10px; font-weight: 630; }
 .daily-day span { color: var(--faint); font-size: 8px; }
 .daily-weather-icon { color: var(--accent); }
-.daily-temps { display: flex; min-width: 66px; justify-content: flex-end; gap: 8px; }
+.daily-temps { display: flex; gap: 8px; }
 .daily-temps strong { color: var(--text); font-size: 10px; font-weight: 650; }
 .daily-temps span { color: var(--muted); font-size: 10px; }
-.daily-rain { display: inline-flex; min-width: 40px; justify-content: flex-end; align-items: center; gap: 3px; color: #7298b6; font-size: 8px; }
+.daily-rain { display: inline-flex; justify-content: flex-end; align-items: center; gap: 3px; color: #7298b6; font-size: 9px; }
+.forecast-chart-grid { grid-template-columns: minmax(0, 1fr); }
 .forecast-footnote { margin: auto 0 0; padding-top: 8px; color: var(--faint); font-size: 8px; }
 .dashboard-footer { display: flex; justify-content: space-between; gap: 15px; margin-top: -6px; color: var(--faint); font-size: 9px; }
 
@@ -146,7 +158,7 @@
   .metrics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .metric-card { min-height: 95px; padding: 13px; }
   .metric-label { font-size: 9px; }
-  .forecast-grid { grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr); }
+  .forecast-grid:not(.forecast-chart-grid) { grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr); }
   .saved-city-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .topbar-tools { gap: 7px; }
   .search-wrap { width: clamp(175px, 21vw, 230px); }
@@ -197,7 +209,8 @@
   .forecast-grid { grid-template-columns: minmax(0, 1fr); gap: 11px; }
   .chart-panel, .daily-panel { min-height: 270px; padding: 16px; }
   .chart-wrap { height: 195px; }
-  .daily-row { min-height: 40px; }
+  .daily-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .daily-row { padding: 8px; }
   .dashboard-footer { flex-direction: column; gap: 4px; margin-top: 0; line-height: 1.5; }
   .saved-city-grid { grid-template-columns: minmax(0, 1fr); }
   .saved-city-card { min-height: 196px; }
@@ -214,5 +227,5 @@
   .hero-condition-row { gap: 10px; }
   .hero-condition-copy { font-size: 10px; }
   .metric-card { padding: 11px 10px; }
-  .daily-row { grid-template-columns: minmax(68px, 1fr) 25px auto 37px; gap: 7px; }
+  .daily-row { gap: 5px; }
 }

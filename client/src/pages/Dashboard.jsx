@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Compass, Droplets, Eye, Heart, LoaderCircle, MapPin, RefreshCw, Shirt, Sparkles, Sunrise, Sunset, Thermometer, Umbrella, Wind } from "lucide-react";
 import { usePreferences } from "../context/PreferencesContext.jsx";
 import { useWeather } from "../hooks/useWeather.js";
@@ -25,19 +25,33 @@ function WeatherHero({ data, unit, isFavorite, onFavorite }) {
   );
 }
 
-function DailyForecast({ days, unit, timezone }) {
+function DailyForecast({ days, unit, selected, onSelect }) {
   return (
     <section className="panel daily-panel">
-      <div className="section-heading"><div><span className="section-kicker">A LITTLE FURTHER OUT</span><h2>Five-day forecast</h2></div></div>
+      <div className="section-heading"><div><span className="section-kicker">A LITTLE FURTHER OUT</span><h2>15-day forecast</h2></div></div>
+      <p className="forecast-hint">Select a day to explore its hourly forecast.</p>
       <div className="daily-list">
-        {days.map((day, index) => <div className="daily-row" key={day.date}>
+        {days.map((day, index) => <button type="button" className={`daily-row${selected?.date === day.date ? " is-selected" : ""}`} key={day.date} aria-pressed={selected?.date === day.date} aria-controls="selected-day-hours" onClick={() => onSelect(day.date)}>
           <div className="daily-day"><strong>{index === 0 ? "Today" : formatDay(day.date)}</strong><span>{new Intl.DateTimeFormat(undefined, { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${day.date}T12:00:00Z`))}</span></div>
           <WeatherIcon condition={day.condition} size={21} className="daily-weather-icon" />
           <div className="daily-temps"><strong>{formatTemperature(day.high, unit)}</strong><span>{formatTemperature(day.low, unit)}</span></div>
-          {Number.isFinite(day.precipitationProbability) && day.precipitationProbability > 0 && <span className="daily-rain"><Droplets size={12} />{day.precipitationProbability}%</span>}
-        </div>)}
+          <span className="daily-rain">{Number.isFinite(day.precipitationProbability) && <><Droplets size={12} />{day.precipitationProbability}%</>}</span>
+        </button>)}
       </div>
-      <p className="forecast-footnote">Forecasts can change as new model data arrives.</p>
+      <p className="forecast-footnote">Forecasts become less certain further ahead.</p>
+    </section>
+  );
+}
+
+function SelectedDayHours({ selected, unit, timezone }) {
+  return (
+    <section id="selected-day-hours" className="panel selected-hours" aria-live="polite">
+        <h3>{selected ? `${formatDay(selected.date)} · ${new Intl.DateTimeFormat(undefined, { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${selected.date}T12:00:00Z`))}` : "Hourly forecast"}</h3>
+        {selected?.hours?.length ? <div className="selected-hours-list">{selected.hours.map((hour) => <div className="selected-hour" key={hour.time}>
+          <strong>{formatClock(hour.time, timezone)}</strong><WeatherIcon condition={hour.condition} size={22} />
+          <span>{hour.description}</span><b>{formatTemperature(hour.temperature, unit)}</b>
+          <small>{Number.isFinite(hour.precipitationProbability) ? `${hour.precipitationProbability}% rain` : "—"}</small>
+        </div>)}</div> : <p className="forecast-hint">Hourly data is unavailable for this day.</p>}
     </section>
   );
 }
@@ -68,7 +82,9 @@ export default function Dashboard({ location, onSelectLocation }) {
   const { defaultCity, preferences, favorites, addFavorite, removeFavorite } = usePreferences();
   const activeLocation = location ?? defaultCity;
   const weather = useWeather(activeLocation);
+  const [selectedDate, setSelectedDate] = useState(null);
   const data = weather.data;
+  const selectedDay = data?.daily?.find((day) => day.date === selectedDate) ?? data?.daily?.[0];
   const isFavorite = favorites.some((city) => city.id === activeLocation.id);
 
   const toggleFavorite = () => isFavorite ? removeFavorite(activeLocation.id) : addFavorite(activeLocation);
@@ -92,11 +108,12 @@ export default function Dashboard({ location, onSelectLocation }) {
           <MetricCard icon={Compass} label="Pressure" value={Number.isFinite(data.current.pressure) ? `${Math.round(data.current.pressure)} hPa` : "—"} detail="Sea-level pressure" />
           <MetricCard icon={Sunrise} label="Sunrise & sunset" value={`${formatClock(data.daily?.[0]?.sunrise, data.location.timezone, { minute: undefined })} / ${formatClock(data.daily?.[0]?.sunset, data.location.timezone, { minute: undefined })}`} detail={<span className="sunrise-detail"><Sunrise size={13} /> Sunrise <Sunset size={13} /> Sunset</span>} />
         </section>
-        <div className="forecast-grid">
+        <DailyForecast days={data.daily} unit={preferences.unit} selected={selectedDay} onSelect={setSelectedDate} />
+        <SelectedDayHours selected={selectedDay} unit={preferences.unit} timezone={data.location.timezone} />
+        <div className="forecast-grid forecast-chart-grid">
           <Suspense fallback={<section className="panel chart-panel chart-fallback" aria-label="Loading hourly chart"><div className="section-heading"><div><span className="section-kicker">THE NEXT 24 HOURS</span><h2>Hourly outlook</h2></div></div><LoaderCircle size={18} className="spin" /></section>}>
             <HourlyForecast data={data.hourly} unit={preferences.unit} timezone={data.location.timezone} />
           </Suspense>
-          <DailyForecast days={data.daily} unit={preferences.unit} timezone={data.location.timezone} />
         </div>
         <footer className="dashboard-footer"><span>{data.attribution}</span><span>Updated {formatUpdate(data.updatedAt, data.location.timezone)}</span></footer>
       </>}

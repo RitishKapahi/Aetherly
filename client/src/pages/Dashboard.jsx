@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Compass, Droplets, Eye, Heart, LoaderCircle, MapPin, RefreshCw, Shirt, Sparkles, Sunrise, Sunset, Thermometer, Umbrella, Wind } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Compass, Droplets, Eye, LoaderCircle, RefreshCw, Shirt, Sparkles, Sunrise, Sunset, Thermometer, Umbrella, Wind } from "lucide-react";
 import { usePreferences } from "../context/PreferencesContext.jsx";
 import { useWeather } from "../hooks/useWeather.js";
 import { formatClock, formatDay, formatTemperature, formatUpdate, formatWind } from "../utils/weather.js";
@@ -11,13 +11,13 @@ function MetricCard({ icon: Icon, label, value, detail }) {
   return <article className="metric-card"><div className="metric-top"><span className="metric-icon"><Icon size={17} strokeWidth={1.7} /></span><span className="metric-label">{label}</span></div><div className="metric-value">{value}</div><div className="metric-detail">{detail}</div></article>;
 }
 
-function WeatherHero({ data, unit, isFavorite, onFavorite }) {
+function WeatherHero({ data, unit }) {
   const { location, current, daily } = data;
   const today = daily?.[0];
   return (
     <section className={`weather-hero ${current.isDay ? "hero-day" : "hero-night"}`} aria-label="Current weather">
       <div className="hero-atmosphere"><span className="hero-orbit" /><span className="hero-orbit hero-orbit-two" /><WeatherIcon condition={current.condition} isDay={current.isDay} size={72} className="hero-sky-icon" /></div>
-      <div className="hero-topline"><span className="current-live"><span className="live-dot" />CURRENT CONDITIONS</span><button className={`favorite-toggle ${isFavorite ? "saved" : ""}`} onClick={onFavorite} aria-pressed={isFavorite} aria-label={isFavorite ? "Remove from saved places" : "Save this place"}><Heart size={18} fill={isFavorite ? "currentColor" : "none"} />{isFavorite ? "Saved" : "Save place"}</button></div>
+      <div className="hero-topline"><span className="current-live"><span className="live-dot" />CURRENT CONDITIONS</span></div>
       <div className="hero-location"><h2>{location.name}</h2>{location.country && <span>{location.country}</span>}</div>
       <div className="hero-condition-row"><div className="hero-temperature">{formatTemperature(current.temperature, unit)}</div><div className="hero-condition-copy"><WeatherIcon condition={current.condition} isDay={current.isDay} size={28} /><span>{current.description}</span></div></div>
       <div className="hero-bottom"><span>Feels like {formatTemperature(current.feelsLike, unit)}</span><span className="hero-range"><ArrowUpRight size={14} />{formatTemperature(today?.high, unit)} <i>·</i> <ArrowDownRight size={14} />{formatTemperature(today?.low, unit)}</span><span className="hero-updated">Updated {formatUpdate(data.updatedAt, location.timezone)}</span></div>
@@ -42,8 +42,10 @@ function DailyForecast({ days, unit, selected, onSelect }) {
   const move = (direction) => list.current?.scrollBy({ left: direction * list.current.clientWidth * 0.8, behavior: "smooth" });
   return (
     <section className="panel daily-panel">
-      <div className="section-heading"><div><span className="section-kicker">A LITTLE FURTHER OUT</span><h2>15-day forecast</h2></div><div className="forecast-arrows"><button type="button" aria-label="Previous days" disabled={edges.start} onClick={() => move(-1)}><ChevronLeft size={18} /></button><button type="button" aria-label="Next days" disabled={edges.end} onClick={() => move(1)}><ChevronRight size={18} /></button></div></div>
+      <div className="section-heading"><div><span className="section-kicker">A LITTLE FURTHER OUT</span><h2>15-day forecast</h2></div></div>
       <p className="forecast-hint">Select a day to explore its hourly forecast.</p>
+      <div className="forecast-carousel">
+      <button className="forecast-arrow" type="button" aria-label="Previous days" disabled={edges.start} onClick={() => move(-1)}><ChevronLeft size={18} /></button>
       <div className="daily-list" ref={list} onScroll={updateEdges}>
         {days.map((day, index) => <button type="button" className={`daily-row${selected?.date === day.date ? " is-selected" : ""}`} key={day.date} aria-pressed={selected?.date === day.date} aria-controls="selected-day-hours" onClick={() => onSelect(day.date)}>
           <div className="daily-day"><strong>{index === 0 ? "Today" : formatDay(day.date)}</strong><span>{new Intl.DateTimeFormat(undefined, { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${day.date}T12:00:00Z`))}</span></div>
@@ -51,6 +53,8 @@ function DailyForecast({ days, unit, selected, onSelect }) {
           <div className="daily-temps"><strong>{formatTemperature(day.high, unit)}</strong><span>{formatTemperature(day.low, unit)}</span></div>
           <span className="daily-rain">{Number.isFinite(day.precipitationProbability) && <><Droplets size={12} />{day.precipitationProbability}%</>}</span>
         </button>)}
+      </div>
+      <button className="forecast-arrow" type="button" aria-label="Next days" disabled={edges.end} onClick={() => move(1)}><ChevronRight size={18} /></button>
       </div>
       <p className="forecast-footnote">Forecasts become less certain further ahead.</p>
     </section>
@@ -88,25 +92,21 @@ function WeatherError({ message, retry }) {
 }
 
 export default function Dashboard({ location, onSelectLocation }) {
-  const { defaultCity, preferences, favorites, addFavorite, removeFavorite } = usePreferences();
-  const activeLocation = location ?? defaultCity;
+  const { preferences } = usePreferences();
+  const activeLocation = location;
   const weather = useWeather(activeLocation);
   const [selectedDate, setSelectedDate] = useState(null);
   const data = weather.data;
   const selectedDay = data?.daily?.find((day) => day.date === selectedDate) ?? data?.daily?.[0];
-  const isFavorite = favorites.some((city) => city.id === activeLocation.id);
-
-  const toggleFavorite = () => isFavorite ? removeFavorite(activeLocation.id) : addFavorite(activeLocation);
-  const handleLocation = (city) => onSelectLocation(city);
 
   const localDate = data?.current?.time ? new Intl.DateTimeFormat(undefined, { timeZone: data.location.timezone, weekday: "long", month: "long", day: "numeric" }).format(new Date(data.current.time)) : new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date());
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-intro"><div><span className="date-line">{localDate}</span><h2>The day, <em>in perspective.</em></h2><p>A clearer sense of what’s outside and what’s ahead.</p></div><button className="subtle-location" onClick={() => handleLocation(defaultCity)}><MapPin size={14} />Default city</button></div>
+      <div className="dashboard-intro"><div><span className="date-line">{localDate}</span><h2>The day, <em>in perspective.</em></h2><p>A clearer sense of what’s outside and what’s ahead.</p></div></div>
       {weather.loading && !data ? <WeatherLoading /> : weather.error ? <WeatherError message={weather.error} retry={weather.retry} /> : data && <>
         <div className="dashboard-top-grid">
-          <WeatherHero data={data} unit={preferences.unit} isFavorite={isFavorite} onFavorite={toggleFavorite} />
+          <WeatherHero data={data} unit={preferences.unit} />
           <Recommendations items={weather.recommendations} loading={weather.loading} />
         </div>
         <section className="metrics-grid" aria-label="Current conditions details">

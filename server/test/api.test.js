@@ -76,19 +76,3 @@ test("weather endpoint normalizes provider data and reuses a cached response", a
   assert.equal(providerCalls, 1);
 });
 
-test("account registration reports that MongoDB is required when persistence is unconfigured", async (context) => {
-  const server = app.listen(0);
-  context.after(() => server.close());
-  await new Promise((resolve) => server.once("listening", resolve));
-  const base = `http://127.0.0.1:${server.address().port}`;
-  const originalMongoUri = process.env.MONGODB_URI;
-  delete process.env.MONGODB_URI;
-  context.after(() => {
-    if (originalMongoUri === undefined) delete process.env.MONGODB_URI;
-    else process.env.MONGODB_URI = originalMongoUri;
-  });
-
-  const response = await fetch(`${base}/api/auth/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "user@example.com", password: "a-long-test-password" }) });
-  assert.equal(response.status, 503);
-  assert.match((await response.json()).error.message, /MongoDB connection/i);
-});

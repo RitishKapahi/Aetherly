@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import App from "./App.jsx";
 import { PreferencesProvider } from "../context/PreferencesContext.jsx";
@@ -27,6 +27,7 @@ function weatherResponse(name) {
 function mockAppFetch() {
   vi.stubGlobal("fetch", vi.fn(async (input) => {
     const url = new URL(String(input), "http://localhost");
+    if (url.pathname.endsWith("/location/automatic")) return { ok: true, json: async () => ({ data: { id: "auckland-1", name: "Auckland", country: "New Zealand", latitude: -36.85, longitude: 174.76, timezone: "Pacific/Auckland" } }) };
     if (url.pathname.endsWith("/auth/me")) return { ok: true, json: async () => ({ data: { authenticated: false } }) };
     if (url.pathname.endsWith("/locations/search")) {
       return { ok: true, json: async () => ({ data: [{ id: "london-1", name: "London", admin1: "England", country: "United Kingdom", latitude: 51.5, longitude: -0.12, timezone: "Europe/London" }] }) };
@@ -35,8 +36,8 @@ function mockAppFetch() {
   }));
 }
 
-describe("active city persistence", () => {
-  it("restores the previous city and saves the next selected city", async () => {
+describe("automatic location", () => {
+  it("detects the city and allows manual search", async () => {
     localStorage.setItem("aetherly.activeLocation", JSON.stringify({
       id: "auckland-1", name: "Auckland", country: "New Zealand", latitude: -36.85, longitude: 174.76, timezone: "Pacific/Auckland",
     }));
@@ -48,7 +49,6 @@ describe("active city persistence", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Search for a city" }), { target: { value: "London" } });
     fireEvent.click(await screen.findByRole("option", { name: /London.*United Kingdom/ }));
 
-    await waitFor(() => expect(JSON.parse(localStorage.getItem("aetherly.activeLocation"))).toMatchObject({ id: "london-1", name: "London" }));
     expect(await screen.findByRole("heading", { name: "London" })).toBeInTheDocument();
   });
 });

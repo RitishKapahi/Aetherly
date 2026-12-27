@@ -31,7 +31,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .status-indicator, .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #6caa88; box-shadow: 0 0 0 3px color-mix(in srgb, #6caa88 14%, transparent); }
 .sidebar-scrim { display: none; }
 
-.main-area { min-height: 100vh; margin-left: var(--sidebar-width); }
+.main-area { min-height: 100vh; margin-left: 0; }
 .topbar { position: sticky; z-index: 20; top: 0; display: flex; min-height: 88px; align-items: center; justify-content: space-between; gap: 20px; padding: 16px clamp(24px, 3.2vw, 52px); border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent); background: color-mix(in srgb, var(--canvas) 92%, transparent); backdrop-filter: blur(14px); }
 .topbar-start, .topbar-tools { display: flex; align-items: center; }
 .topbar-start { gap: 12px; }

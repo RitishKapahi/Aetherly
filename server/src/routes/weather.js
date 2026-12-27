@@ -2,12 +2,22 @@ import { Router } from "express";
 import { fetchWeather } from "../services/weatherService.js";
 import { searchLocations } from "../services/locationService.js";
 import { getRecommendations } from "../services/recommendationService.js";
+import { locateVisitor } from "../services/ipLocationService.js";
 
 const router = Router();
 const weatherCache = new Map();
 const locationCache = new Map();
 const WEATHER_TTL = 10 * 60 * 1000;
 const LOCATION_TTL = 60 * 60 * 1000;
+
+router.get("/location/automatic", async (req, res) => {
+  try {
+    const location = await cached(locationCache, `ip:${req.ip}`, LOCATION_TTL, () => locateVisitor(req.ip));
+    res.set("Cache-Control", "no-store").json({ data: location });
+  } catch {
+    res.status(503).json({ error: { message: "Could not detect your city. Search for a city or use device location." } });
+  }
+});
 
 function cached(map, key, ttl, fetcher) {
   const entry = map.get(key);

@@ -13,9 +13,24 @@ export function useGeolocation() {
     setLoading(true);
     setError("");
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
+      async ({ coords }) => {
+        try {
+          const url = new URL("https://api.bigdatacloud.net/data/reverse-geocode-client");
+          url.searchParams.set("latitude", String(coords.latitude));
+          url.searchParams.set("longitude", String(coords.longitude));
+          url.searchParams.set("localityLanguage", "en");
+          const response = await fetch(url, { signal: AbortSignal.timeout(7000) });
+          if (!response.ok) throw new Error("Location lookup failed");
+          const place = await response.json();
+          const name = place.city || place.locality;
+          if (!name) throw new Error("Location name unavailable");
+          resolve({ id: `location:${coords.latitude.toFixed(3)}:${coords.longitude.toFixed(3)}`, name, country: place.countryName || "", latitude: coords.latitude, longitude: coords.longitude, timezone: "auto" });
+        } catch {
+          setError("Could not find your city name. Please try again or search for a city.");
+          resolve(null);
+        } finally {
         setLoading(false);
-        resolve({ id: `location:${coords.latitude.toFixed(3)}:${coords.longitude.toFixed(3)}`, name: "Current location", country: "", latitude: coords.latitude, longitude: coords.longitude, timezone: "auto" });
+        }
       },
       (reason) => {
         setLoading(false);

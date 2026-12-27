@@ -10,7 +10,10 @@ import { Sun, Moon, MapPinned } from "lucide-react";
 function AppLayout() {
   const { preferences, setPreference, recent, addRecent } = usePreferences();
   const { locate, loading: locating, error: locationError, clearError } = useGeolocation();
-  const [selectedCity, setSelectedCity] = useState(() => readSession("aetherly.city", null));
+  const [selectedCity, setSelectedCity] = useState(() => {
+    const city = readSession("aetherly.city", null);
+    return city?.name === "Current location" ? null : city;
+  });
   const [detecting, setDetecting] = useState(!selectedCity);
   const [detectionError, setDetectionError] = useState(false);
   useEffect(() => { if (selectedCity) writeSession("aetherly.city", selectedCity); }, [selectedCity]);

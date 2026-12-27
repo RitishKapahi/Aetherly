@@ -6,18 +6,19 @@ const TEMPERATURE_CHART_TICK_COUNT = 6;
 
 function ChartTooltip({ active, payload, label, unit }) {
   if (!active || !payload?.length) return null;
-  return <div className="chart-tooltip"><span>{label}</span><strong>{formatTemperature(payload[0].value, unit)}</strong></div>;
+  const hour = payload[0].payload;
+  return <div className="chart-tooltip"><span>{label}</span><strong>{formatTemperature(payload[0].value, unit)}</strong>{hour?.description && <span>{hour.description}</span>}{Number.isFinite(hour?.precipitationProbability) && <span>{hour.precipitationProbability}% rain</span>}</div>;
 }
 
-export default function HourlyChart({ data, unit, timezone }) {
+export default function HourlyChart({ data, unit, timezone, title = "Hourly outlook" }) {
   const points = useMemo(() => (data ?? []).map((hour) => ({
     ...hour,
-    label: formatClock(hour.time, timezone, { hour: "numeric", minute: undefined }),
+    label: formatClock(hour.time, timezone),
   })), [data, timezone]);
   return (
     <section className="panel chart-panel">
-      <div className="section-heading"><div><span className="section-kicker">THE NEXT 24 HOURS</span><h2>Hourly outlook</h2></div><span className="section-meta">Temperature</span></div>
-      <div className="chart-wrap" role="img" aria-label="Line chart showing the hourly temperature forecast for the next 24 hours">
+      <div className="section-heading"><div><span className="section-kicker">HOURLY FORECAST</span><h2>{title}</h2></div><span className="section-meta">Temperature</span></div>
+      <div className="chart-wrap" role="img" aria-label="Hourly temperature forecast graph">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={points} margin={{ top: 14, right: 5, bottom: 0, left: -17 }}>
             <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 5" />

@@ -1,5 +1,5 @@
-import { lazy, Suspense, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Compass, Droplets, Eye, Heart, LoaderCircle, MapPin, RefreshCw, Shirt, Sparkles, Sunrise, Sunset, Thermometer, Umbrella, Wind } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Compass, Droplets, Eye, Heart, LoaderCircle, MapPin, RefreshCw, Shirt, Sparkles, Sunrise, Sunset, Thermometer, Umbrella, Wind } from "lucide-react";
 import { usePreferences } from "../context/PreferencesContext.jsx";
 import { useWeather } from "../hooks/useWeather.js";
 import { formatClock, formatDay, formatTemperature, formatUpdate, formatWind } from "../utils/weather.js";
@@ -26,11 +26,25 @@ function WeatherHero({ data, unit, isFavorite, onFavorite }) {
 }
 
 function DailyForecast({ days, unit, selected, onSelect }) {
+  const list = useRef(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
+  const updateEdges = () => {
+    const element = list.current;
+    if (element) setEdges({ start: element.scrollLeft < 2, end: element.scrollLeft + element.clientWidth >= element.scrollWidth - 2 });
+  };
+  useEffect(() => {
+    updateEdges();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(updateEdges);
+    if (list.current) observer.observe(list.current);
+    return () => observer.disconnect();
+  }, [days.length]);
+  const move = (direction) => list.current?.scrollBy({ left: direction * list.current.clientWidth * 0.8, behavior: "smooth" });
   return (
     <section className="panel daily-panel">
-      <div className="section-heading"><div><span className="section-kicker">A LITTLE FURTHER OUT</span><h2>15-day forecast</h2></div></div>
+      <div className="section-heading"><div><span className="section-kicker">A LITTLE FURTHER OUT</span><h2>15-day forecast</h2></div><div className="forecast-arrows"><button type="button" aria-label="Previous days" disabled={edges.start} onClick={() => move(-1)}><ChevronLeft size={18} /></button><button type="button" aria-label="Next days" disabled={edges.end} onClick={() => move(1)}><ChevronRight size={18} /></button></div></div>
       <p className="forecast-hint">Select a day to explore its hourly forecast.</p>
-      <div className="daily-list">
+      <div className="daily-list" ref={list} onScroll={updateEdges}>
         {days.map((day, index) => <button type="button" className={`daily-row${selected?.date === day.date ? " is-selected" : ""}`} key={day.date} aria-pressed={selected?.date === day.date} aria-controls="selected-day-hours" onClick={() => onSelect(day.date)}>
           <div className="daily-day"><strong>{index === 0 ? "Today" : formatDay(day.date)}</strong><span>{new Intl.DateTimeFormat(undefined, { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${day.date}T12:00:00Z`))}</span></div>
           <WeatherIcon condition={day.condition} size={21} className="daily-weather-icon" />
@@ -46,12 +60,7 @@ function DailyForecast({ days, unit, selected, onSelect }) {
 function SelectedDayHours({ selected, unit, timezone }) {
   return (
     <section id="selected-day-hours" className="panel selected-hours" aria-live="polite">
-        <h3>{selected ? `${formatDay(selected.date)} · ${new Intl.DateTimeFormat(undefined, { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${selected.date}T12:00:00Z`))}` : "Hourly forecast"}</h3>
-        {selected?.hours?.length ? <div className="selected-hours-list">{selected.hours.map((hour) => <div className="selected-hour" key={hour.time}>
-          <strong>{formatClock(hour.time, timezone)}</strong><WeatherIcon condition={hour.condition} size={22} />
-          <span>{hour.description}</span><b>{formatTemperature(hour.temperature, unit)}</b>
-          <small>{Number.isFinite(hour.precipitationProbability) ? `${hour.precipitationProbability}% rain` : "—"}</small>
-        </div>)}</div> : <p className="forecast-hint">Hourly data is unavailable for this day.</p>}
+      {selected?.hours?.length ? <Suspense fallback={<LoaderCircle className="spin" />}><HourlyForecast data={selected.hours} unit={unit} timezone={timezone} title={`${formatDay(selected.date)} · ${new Intl.DateTimeFormat(undefined, { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${selected.date}T12:00:00Z`))}`} /></Suspense> : <p className="forecast-hint">Hourly data is unavailable for this day.</p>}
     </section>
   );
 }
@@ -110,11 +119,6 @@ export default function Dashboard({ location, onSelectLocation }) {
         </section>
         <DailyForecast days={data.daily} unit={preferences.unit} selected={selectedDay} onSelect={setSelectedDate} />
         <SelectedDayHours selected={selectedDay} unit={preferences.unit} timezone={data.location.timezone} />
-        <div className="forecast-grid forecast-chart-grid">
-          <Suspense fallback={<section className="panel chart-panel chart-fallback" aria-label="Loading hourly chart"><div className="section-heading"><div><span className="section-kicker">THE NEXT 24 HOURS</span><h2>Hourly outlook</h2></div></div><LoaderCircle size={18} className="spin" /></section>}>
-            <HourlyForecast data={data.hourly} unit={preferences.unit} timezone={data.location.timezone} />
-          </Suspense>
-        </div>
         <footer className="dashboard-footer"><span>{data.attribution}</span><span>Updated {formatUpdate(data.updatedAt, data.location.timezone)}</span></footer>
       </>}
     </div>

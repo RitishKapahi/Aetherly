@@ -79,8 +79,13 @@
 .chart-tooltip span { color: var(--muted); font-size: 9px; }
 .chart-tooltip strong { color: var(--text-strong); font-size: 15px; font-weight: 660; }
 .daily-panel { display: flex; min-height: 288px; flex-direction: column; }
-.daily-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.daily-row { display: grid; min-height: 77px; grid-template-columns: 1fr auto; align-items: center; gap: 5px 8px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-soft); color: inherit; cursor: pointer; text-align: left; }
+.daily-list { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.daily-row { display: grid; flex: 0 0 calc((100% - 32px) / 5); scroll-snap-align: start; min-height: 77px; grid-template-columns: 1fr auto; align-items: center; gap: 5px 8px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-soft); color: inherit; cursor: pointer; text-align: left; }
+.forecast-arrows { display: flex; gap: 6px; }
+.forecast-arrows button { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel-soft); color: var(--text); cursor: pointer; }
+.forecast-arrows button:disabled { opacity: .4; cursor: default; }
+.selected-hours .chart-panel { min-height: 0; padding: 0; border: 0; box-shadow: none; }
+.selected-hours .chart-wrap { height: 260px; }
 .daily-row:hover, .daily-row.is-selected { background: var(--accent-wash); }
 .daily-row.is-selected { box-shadow: inset 3px 0 var(--accent); }
 .daily-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -209,8 +214,7 @@
   .forecast-grid { grid-template-columns: minmax(0, 1fr); gap: 11px; }
   .chart-panel, .daily-panel { min-height: 270px; padding: 16px; }
   .chart-wrap { height: 195px; }
-  .daily-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .daily-row { padding: 8px; }
+  .daily-row { flex-basis: calc((100% - 16px) / 3); padding: 8px; }
   .dashboard-footer { flex-direction: column; gap: 4px; margin-top: 0; line-height: 1.5; }
   .saved-city-grid { grid-template-columns: minmax(0, 1fr); }
   .saved-city-card { min-height: 196px; }
@@ -227,5 +231,5 @@
   .hero-condition-row { gap: 10px; }
   .hero-condition-copy { font-size: 10px; }
   .metric-card { padding: 11px 10px; }
-  .daily-row { gap: 5px; }
+  .daily-row { flex-basis: calc((100% - 8px) / 2); gap: 5px; }
 }

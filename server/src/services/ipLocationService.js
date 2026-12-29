@@ -2,8 +2,8 @@ import { isIP } from "node:net";
 
 export async function locateVisitor(address) {
   const ip = String(address ?? "").replace(/^::ffff:/, "");
-  const local = !isIP(ip) || ip === "::1" || /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip) || /^(fc|fd|fe80:)/i.test(ip);
-  const url = new URL(`https://ipwho.is/${local ? "" : encodeURIComponent(ip)}`);
+  if (!isIP(ip) || ip === "::1" || /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip) || /^(fc|fd|fe80:)/i.test(ip)) throw new Error("Public visitor IP unavailable");
+  const url = new URL(`https://ipwho.is/${encodeURIComponent(ip)}`);
   url.searchParams.set("fields", "success,city,country,latitude,longitude,timezone");
   const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error("Location lookup unavailable");

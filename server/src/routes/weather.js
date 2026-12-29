@@ -27,25 +27,26 @@ function cached(map, key, ttl, fetcher) {
     throw error;
   });
   map.set(key, { promise, expiresAt: Date.now() + ttl });
-  if (map.size > 500) {
-    const oldestKey = map.keys().next().value;
-    map.delete(oldestKey);
-  }
+  while (map.size > 500) map.delete(map.keys().next().value);
   return promise;
 }
 
 function readLocation(query) {
+  if (Object.keys(query).some((key) => !["latitude", "longitude", "name", "country", "timezone"].includes(key))) return { error: "Unsupported weather query parameter." };
+  for (const key of ["name", "country", "timezone"]) if (query[key] !== undefined && (typeof query[key] !== "string" || query[key].length > 80)) return { error: `Invalid ${key}.` };
   const latitude = Number(query.latitude);
   const longitude = Number(query.longitude);
   if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
     return { error: "Enter valid latitude and longitude coordinates." };
   }
+  const timezone = String(query.timezone ?? "auto");
+  if (timezone !== "auto") { try { new Intl.DateTimeFormat("en", { timeZone: timezone }); } catch { return { error: "Enter a valid timezone." }; } }
   return {
     latitude,
     longitude,
     name: String(query.name ?? "Selected location").slice(0, 80),
     country: String(query.country ?? "").slice(0, 80),
-    timezone: String(query.timezone ?? "auto").slice(0, 80),
+    timezone,
   };
 }
 
@@ -71,6 +72,7 @@ router.get("/recommendations", loadWeather, (req, res) => {
 
 router.get("/locations/search", async (req, res, next) => {
   const query = String(req.query.q ?? "").trim();
+  if (Object.keys(req.query).some((key) => key !== "q")) return res.status(400).json({ error: { message: "Unsupported location search parameter." } });
   if (query.length < 2 || query.length > 100) return res.status(400).json({ error: { message: "Search with 2 to 100 characters." } });
   try {
     const results = await cached(locationCache, query.toLocaleLowerCase(), LOCATION_TTL, () => searchLocations(query));

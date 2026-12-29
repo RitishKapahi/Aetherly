@@ -5,7 +5,7 @@ import App from "./App.jsx";
 import { PreferencesProvider } from "../context/PreferencesContext.jsx";
 
 afterEach(() => {
-  localStorage.clear();
+  sessionStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -28,7 +28,6 @@ function mockAppFetch() {
   vi.stubGlobal("fetch", vi.fn(async (input) => {
     const url = new URL(String(input), "http://localhost");
     if (url.pathname.endsWith("/location/automatic")) return { ok: true, json: async () => ({ data: { id: "auckland-1", name: "Auckland", country: "New Zealand", latitude: -36.85, longitude: 174.76, timezone: "Pacific/Auckland" } }) };
-    if (url.pathname.endsWith("/auth/me")) return { ok: true, json: async () => ({ data: { authenticated: false } }) };
     if (url.pathname.endsWith("/locations/search")) {
       return { ok: true, json: async () => ({ data: [{ id: "london-1", name: "London", admin1: "England", country: "United Kingdom", latitude: 51.5, longitude: -0.12, timezone: "Europe/London" }] }) };
     }
@@ -38,9 +37,6 @@ function mockAppFetch() {
 
 describe("automatic location", () => {
   it("detects the city and allows manual search", async () => {
-    localStorage.setItem("aetherly.activeLocation", JSON.stringify({
-      id: "auckland-1", name: "Auckland", country: "New Zealand", latitude: -36.85, longitude: 174.76, timezone: "Pacific/Auckland",
-    }));
     mockAppFetch();
 
     render(<MemoryRouter initialEntries={["/"]}><PreferencesProvider><App /></PreferencesProvider></MemoryRouter>);
